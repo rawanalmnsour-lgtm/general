@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة شرف نجمات المهارات الرقمية - إعداد المعلمة روان المنصور</title>
+
+  <!-- خطوط جوجل العربية (Cairo و Tajawal) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+
+  <!-- مكتبة أيقونات Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- مكتبة Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            cairo: ['Cairo', 'sans-serif'],
+            tajawal: ['Tajawal', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: linear-gradient(135deg, #fdf4ff 0%, #f0f9ff 50%, #fefce8 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* خلفية الهيدر الباستيل المبهجة */
+    .hero-banner {
+      background: linear-gradient(125deg, #4c1d95 0%, #7e22ce 45%, #db2777 80%, #0284c7 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-banner::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1.5px, transparent 1.5px);
+      background-size: 22px 22px;
+      pointer-events: none;
+    }
+
+    /* أنيميشن النجمة عند الإضافة */
+    @keyframes starPop {
+      0% { transform: scale(0.4) rotate(-30deg); opacity: 0.3; }
+      65% { transform: scale(1.35) rotate(12deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .star-pop {
+      animation: starPop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .float-slow {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+
+    /* تنسيق بطاقة الطالبة */
+    .student-card {
+      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+
+    .student-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 14px 28px -8px rgba(109, 40, 217, 0.14);
+    }
+
+    /* كانفاس القصاصات الاحتفالية */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* تنسيقات الطباعة النظيفة */
+    @media print {
+      body {
+        background: #ffffff !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .hero-banner {
+        background: #5b21b6 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        padding: 16px !important;
+        border-radius: 16px !important;
+      }
+      .student-card {
+        break-inside: avoid;
+        box-shadow: none !important;
+        border: 1.5px solid #cbd5e1 !important;
+      }
+      #students-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-purple-200 selection:text-purple-950">
+
+  <!-- كانفاس القصاصات الاحتفالية -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- رسالة إشعار احتفالية وتنبيهية عائمة (Toast) -->
+  <div id="toast-box" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 translate-y-6 w-[92%] max-w-md no-print">
+    <div id="toast-inner" class="bg-gradient-to-l from-purple-900 via-indigo-900 to-sky-900 text-white px-5 py-3.5 rounded-2xl shadow-2xl border-2 border-amber-400 flex items-center gap-3.5">
+      <div id="toast-icon-wrap" class="w-11 h-11 rounded-xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center shrink-0 text-amber-300 text-2xl">
+        <i id="toast-icon" class="fa-solid fa-star"></i>
+      </div>
+      <div class="flex-1 min-w-0">
+        <p id="toast-title" class="font-extrabold text-amber-300 text-sm sm:text-base truncate">أحسنتِ يا بطلة!</p>
+        <p id="toast-subtitle" class="text-xs sm:text-sm text-purple-100 truncate">حصلت على نجمة جديدة في المهارات الرقمية</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة لصق قائمة أسماء دفعة واحدة -->
+  <div id="bulk-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-purple-100">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg sm:text-xl font-black text-purple-950 flex items-center gap-2">
+          <i class="fa-solid fa-paste text-sky-600"></i>
+          <span>لصق قائمة أسماء الطالبات</span>
+        </h3>
+        <button onclick="closeBulkModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-600 mb-3">
+        اكتبي أو الصقي اسم كل طالبة في سطر مستقل (سيتم تجاهل الأسطر الفارغة والترقيم التلقائي إن وُجد).
+      </p>
+      <textarea
+        id="bulk-names-textarea"
+        rows="7"
+        placeholder="مثال:&#10;أماني أحمد عبدالله سعيد&#10;جنى حافظ وليد الشاكر&#10;رهف زين محمد العمراني"
+        class="w-full p-3.5 rounded-2xl bg-purple-50/60 border-2 border-purple-200 focus:border-purple-500 focus:bg-white focus:outline-none text-sm font-bold text-slate-800 mb-4"
+      ></textarea>
+      <div class="flex items-center gap-2.5">
+        <button onclick="closeBulkModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer">
+          إلغاء
+        </button>
+        <button onclick="importBulkNames()" class="flex-1 py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-sm shadow-md transition cursor-pointer">
+          إضافة الأسماء للوحة
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تعديل اسم الطالبة -->
+  <div id="edit-student-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-purple-100">
+      <h3 class="text-lg font-black text-purple-950 mb-3 flex items-center gap-2">
+        <i class="fa-solid fa-user-pen text-purple-600"></i>
+        <span>تعديل اسم الطالبة</span>
+      </h3>
+      <input
+        type="text"
+        id="edit-student-input"
+        class="w-full px-4 py-3 rounded-2xl bg-purple-50/60 border-2 border-purple-200 focus:border-purple-500 focus:bg-white focus:outline-none text-sm sm:text-base font-bold text-slate-800 mb-4"
+      />
+      <div class="flex items-center gap-2.5">
+        <button onclick="closeEditStudentModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer">
+          إلغاء
+        </button>
+        <button onclick="saveEditedStudentName()" class="flex-1 py-2.5 px-4 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-extrabold text-sm shadow-md transition cursor-pointer">
+          حفظ الاسم
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تعديل اسم الصف / الفصل -->
+  <div id="edit-class-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-purple-100">
+      <h3 class="text-lg font-black text-purple-950 mb-3 flex items-center gap-2">
+        <i class="fa-solid fa-graduation-cap text-purple-600"></i>
+        <span>تعديل اسم الصف والفصل</span>
+      </h3>
+      <input
+        type="text"
+        id="edit-class-input"
+        class="w-full px-4 py-3 rounded-2xl bg-purple-50/60 border-2 border-purple-200 focus:border-purple-500 focus:bg-white focus:outline-none text-sm sm:text-base font-bold text-slate-800 mb-4"
+      />
+      <div class="flex items-center gap-3">
+        <button onclick="closeEditClassModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer">
+          إلغاء
+        </button>
+        <button onclick="saveEditedClassName()" class="flex-1 py-2.5 px-4 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-extrabold text-sm shadow-md transition cursor-pointer">
+          حفظ العنوان
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة التأكيد (حذف طالبة، تصفير النجوم، مسح الكل) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-purple-100 text-center">
+      <div class="w-16 h-16 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4 text-3xl">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <h3 id="confirm-title" class="text-xl font-black text-slate-900 mb-2">تأكيد الإجراء</h3>
+      <p id="confirm-desc" class="text-sm text-slate-600 mb-6 leading-relaxed">
+        هل أنتِ متأكدة من تنفيذ هذا الإجراء؟
+      </p>
+      <div class="flex items-center gap-3">
+        <button onclick="closeConfirmModal()" class="flex-1 py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer">
+          إلغاء
+        </button>
+        <button id="confirm-action-btn" class="flex-1 py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm shadow-lg shadow-rose-200 transition cursor-pointer">
+          تأكيد
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة رمز مرور المعلمة وإعدادات الحماية -->
+  <div id="pin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-md p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-purple-100 text-center">
+      <div class="w-16 h-16 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center mx-auto mb-4 text-3xl">
+        <i id="pin-modal-icon" class="fa-solid fa-lock"></i>
+      </div>
+      <h3 id="pin-modal-title" class="text-xl font-black text-slate-900 mb-1.5">دخول لوحة تحكم المعلمة</h3>
+      <p id="pin-modal-desc" class="text-xs sm:text-sm text-slate-500 font-semibold mb-5">
+        أدخلي رمز المرور الخاص بالمعلمة (الافتراضي: 1234)
+      </p>
+
+      <input
+        type="password"
+        id="pin-input"
+        inputmode="numeric"
+        maxlength="12"
+        placeholder="••••"
+        class="w-full text-center tracking-[0.4em] text-2xl font-black px-4 py-3 rounded-2xl bg-purple-50/70 border-2 border-purple-200 focus:border-purple-600 focus:bg-white focus:outline-none text-purple-950 mb-2"
+      />
+      <p id="pin-error-msg" class="hidden text-xs font-extrabold text-rose-600 mb-4">
+        رمز المرور غير صحيح، حاولي مرة أخرى!
+      </p>
+
+      <div id="pin-lock-toggle-wrap" class="hidden mb-4 p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between text-right">
+        <div>
+          <p class="text-xs font-extrabold text-slate-800">قفل لوحة المعلمة عند الفتح</p>
+          <p class="text-[11px] text-slate-500">طلب الرمز تلقائياً عند فتح الصفحة</p>
+        </div>
+        <input type="checkbox" id="pin-require-checkbox" class="w-5 h-5 accent-purple-700 cursor-pointer" />
+      </div>
+
+      <div class="flex items-center gap-2.5 mt-4">
+        <button onclick="closePinModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer">
+          إلغاء
+        </button>
+        <button id="pin-submit-btn" onclick="submitPinModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-extrabold text-sm shadow-md transition cursor-pointer">
+          دخول
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- الهيدر الرئيسي -->
+  <header class="hero-banner text-white shadow-xl rounded-b-[2rem] sm:rounded-b-[2.75rem] mb-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 relative z-10">
+
+      <!-- شريط المدرسة والفصل وأزرار الأدوات العلوية -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-4 mb-5">
+        
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- شارة المدرسة -->
+          <span class="bg-white/15 backdrop-blur-md px-3.5 py-2 rounded-2xl font-extrabold text-xs sm:text-sm flex items-center gap-2 border border-white/20">
+            <i class="fa-solid fa-school text-amber-300"></i>
+            <span>الابتدائية السابعة والسبعون (٧٧)</span>
+          </span>
+
+          <!-- شارة اسم الفصل (تفاعلية للمعلمة، وللعرض فقط للطالبات) -->
+          <button id="edit-class-btn" onclick="openEditClassModal()" title="اضغطي لتعديل اسم الفصل" class="group bg-white/15 hover:bg-white/25 backdrop-blur-md px-3.5 py-2 rounded-2xl font-extrabold text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer border border-white/20">
+            <i class="fa-solid fa-graduation-cap text-sky-300 text-base"></i>
+            <span id="class-title-display">الصف الرابع الابتدائي • فصل ١</span>
+            <i id="edit-class-pen" class="fa-solid fa-pen text-[11px] text-purple-200 group-hover:text-white no-print"></i>
+          </button>
+        </div>
+
+        <!-- أزرار التحكم (تتكيف حسب الوضع الحالي: معلمة أو طالبة) -->
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <!-- شارة توضيح الوضع الحالي -->
+          <span id="mode-indicator-badge" class="px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-400/20 text-emerald-200 border border-emerald-300/30 flex items-center gap-1.5">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>وضع تحكم المعلمة</span>
+          </span>
+
+          <button id="sound-toggle-btn" title="تشغيل / كتم الصوت" class="p-2.5 px-3 rounded-xl bg-white/15 hover:bg-white/25 text-amber-300 transition cursor-pointer flex items-center gap-1.5 text-xs font-bold">
+            <i id="sound-icon" class="fa-solid fa-volume-high text-base"></i>
+            <span class="hidden sm:inline" id="sound-label">الصوت مفعل</span>
+          </button>
+
+          <!-- أزرار خاصة بوضع المعلمة فقط -->
+          <button id="preview-student-btn" onclick="enterPreviewMode()" class="teacher-only py-2.5 px-3.5 rounded-xl bg-sky-400/25 hover:bg-sky-400/35 text-sky-100 border border-sky-300/30 font-extrabold text-xs sm:text-sm transition cursor-pointer flex items-center gap-1.5">
+            <i class="fa-solid fa-eye"></i>
+            <span>معاينة لوحة الطالبات</span>
+          </button>
+
+          <button id="share-student-link-btn" onclick="copyStudentViewLink()" class="teacher-only py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-purple-950 font-black text-xs sm:text-sm shadow-lg shadow-amber-500/20 transition cursor-pointer flex items-center gap-1.5">
+            <i class="fa-solid fa-share-nodes"></i>
+            <span>نسخ رابط عرض الطالبات (للعرض فقط)</span>
+          </button>
+
+          <button id="pin-settings-btn" onclick="openChangePinModal()" title="إعدادات رمز حماية المعلمة" class="teacher-only p-2.5 px-3 rounded-xl bg-white/15 hover:bg-white/25 text-purple-100 transition cursor-pointer flex items-center gap-1.5 text-xs font-bold">
+            <i class="fa-solid fa-key text-amber-300"></i>
+            <span class="hidden xl:inline">رمز الحماية</span>
+          </button>
+
+          <!-- زر العودة للوحة المعلمة يظهر فقط في وضع المعاينة المؤقتة -->
+          <button id="exit-preview-btn" onclick="exitPreviewMode()" class="hidden py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-purple-950 font-black text-xs sm:text-sm shadow-lg transition cursor-pointer flex items-center gap-1.5">
+            <i class="fa-solid fa-arrow-right-from-bracket"></i>
+            <span>العودة للوحة تحكم المعلمة</span>
+          </button>
+
+          <button onclick="window.print()" title="طباعة أو حفظ كـ PDF" class="p-2.5 px-3 rounded-xl bg-white/15 hover:bg-white/25 text-white transition cursor-pointer flex items-center gap-1.5 text-xs font-bold">
+            <i class="fa-solid fa-print text-base"></i>
+            <span class="hidden md:inline">طباعة</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- العنوان الرئيسي واسم المعلمة والإحصائيات -->
+      <div class="flex flex-col lg:flex-row items-center justify-between gap-6">
+        <div class="text-center lg:text-right">
+          <div class="inline-flex items-center gap-2 bg-amber-400/20 border border-amber-300/40 text-amber-300 px-3.5 py-1 rounded-full text-xs sm:text-sm font-extrabold mb-3">
+            <i class="fa-solid fa-laptop-code"></i>
+            <span>مادة المهارات الرقمية</span>
+          </div>
+          <h1 class="text-2xl sm:text-4xl lg:text-[2.6rem] font-black tracking-tight text-white leading-tight flex items-center justify-center lg:justify-start gap-3">
+            <span class="float-slow inline-block text-amber-400 drop-shadow">⭐</span>
+            <span>لوحة شرف نجمات المهارات الرقمية</span>
+          </h1>
+          <p class="mt-2.5 text-sm sm:text-lg text-sky-100 font-bold flex items-center justify-center lg:justify-start gap-2">
+            <i class="fa-solid fa-chalkboard-user text-amber-300"></i>
+            <span>إعداد المعلمة: <span class="text-amber-300 underline decoration-amber-400/50 underline-offset-4">روان المنصور</span></span>
+          </p>
+        </div>
+
+        <!-- بطاقة الإحصائيات السريعة -->
+        <div class="flex items-center gap-4 bg-white/10 backdrop-blur-md border border-white/20 p-3.5 sm:p-4 rounded-2xl shrink-0">
+          <div class="text-center px-3 border-l border-white/15">
+            <div class="text-xs text-purple-200 font-bold">عدد الطالبات</div>
+            <div id="students-count-display" class="text-2xl sm:text-3xl font-black text-white">0</div>
+          </div>
+          <div class="text-center px-3">
+            <div class="text-xs text-amber-200 font-bold">إجمالي النجوم</div>
+            <div id="total-stars-display" class="text-2xl sm:text-3xl font-black text-amber-300 flex items-center justify-center gap-1">
+              <span>0</span>
+              <i class="fa-solid fa-star text-lg"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+
+    <!-- شريط تنبيه وضع المعاينة (يظهر فقط عند معاينة المعلمة للوحة الطالبات) -->
+    <div id="preview-notice-banner" class="hidden mb-6 no-print">
+      <div class="bg-sky-50 border-2 border-sky-300 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm">
+        <div class="flex items-center gap-3 text-center sm:text-right">
+          <span class="w-10 h-10 rounded-xl bg-sky-500 text-white flex items-center justify-center text-lg shrink-0">
+            <i class="fa-solid fa-eye"></i>
+          </span>
+          <div>
+            <p class="font-black text-sky-950 text-sm sm:text-base">أنتِ الآن في وضع المعاينة (هكذا ستظهر اللوحة لطالباتكِ)</p>
+            <p class="text-xs sm:text-sm text-sky-700 font-semibold">جميع أزرار التعديل مخفية ومغلقة تماماً، ويمكن للطالبات الضغط على بطاقاتهن للاحتفال بنجومهن.</p>
+          </div>
+        </div>
+        <button onclick="exitPreviewMode()" class="w-full sm:w-auto shrink-0 py-2.5 px-5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-black text-xs sm:text-sm shadow-sm transition cursor-pointer flex items-center justify-center gap-2">
+          <i class="fa-solid fa-pen-ruler"></i>
+          <span>العودة للوحة تحكم المعلمة</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- شريط تنبيه الأسماء التجريبية (يظهر فقط في وضع المعلمة عند استخدام الأسماء التجريبية) -->
+    <div id="demo-banner" class="hidden mb-6 no-print teacher-only">
+      <div class="bg-gradient-to-l from-amber-50 via-yellow-50 to-purple-50 border-2 border-amber-300 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm">
+        <div class="flex items-center gap-3 text-center sm:text-right">
+          <span class="w-10 h-10 rounded-xl bg-amber-400/25 text-amber-700 flex items-center justify-center text-xl shrink-0">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+          </span>
+          <div>
+            <p class="font-extrabold text-slate-900 text-sm sm:text-base">هذه ٣ أسماء تجريبية لتجربة اللوحة وتوزيع النجوم ✨</p>
+            <p class="text-xs sm:text-sm text-slate-600 font-semibold">يمكنكِ مسحها والبدء بإضافة أسماء طالباتكِ فوراً أو لصق قائمة كاملة.</p>
+          </div>
+        </div>
+        <button onclick="clearAllStudentsImmediate()" class="w-full sm:w-auto shrink-0 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-purple-950 font-black text-xs sm:text-sm shadow-sm transition cursor-pointer flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-eraser"></i>
+          <span>مسح الأسماء التجريبية والبدء بقائمة فارغة</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- قسم إدارة وإضافة الطالبات (خاص بالمعلمة فقط) -->
+    <section id="teacher-controls-section" class="mb-6 no-print teacher-only">
+      <div class="bg-white/95 backdrop-blur-md rounded-3xl p-4 sm:p-5 shadow-md shadow-purple-900/5 border border-purple-100">
+        <div class="flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
+          
+          <!-- نموذج إضافة طالبة واحدة -->
+          <form id="add-student-form" class="flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <div class="relative flex-1">
+              <i class="fa-solid fa-user-plus absolute right-4 top-1/2 -translate-y-1/2 text-purple-400"></i>
+              <input
+                type="text"
+                id="new-student-input"
+                placeholder="اكتبي اسم الطالبة الجديدة هنا..."
+                class="w-full pr-11 pl-4 py-3 rounded-2xl bg-purple-50/60 border-2 border-purple-200/80 focus:border-purple-500 focus:bg-white focus:outline-none text-sm sm:text-base font-bold text-slate-800 placeholder:text-slate-400 transition"
+              />
+            </div>
+            <button type="submit" class="py-3 px-5 rounded-2xl bg-gradient-to-l from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white font-extrabold text-sm sm:text-base shadow-md shadow-purple-200 transition cursor-pointer flex items-center justify-center gap-2 shrink-0">
+              <i class="fa-solid fa-plus-circle"></i>
+              <span>إضافة طالبة</span>
+            </button>
+          </form>
+
+          <!-- أزرار الإدارة السريعة (لصق قائمة، تصفير النجوم، مسح الكل) -->
+          <div class="flex flex-wrap items-center gap-2 shrink-0 border-t lg:border-t-0 lg:border-r border-slate-100 pt-3 lg:pt-0 lg:pr-3">
+            <button onclick="openBulkModal()" class="flex-1 sm:flex-initial py-3 px-4 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-extrabold text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-paste text-sky-600"></i>
+              <span>لصق قائمة أسماء</span>
+            </button>
+
+            <button onclick="askResetAllStars()" title="تصفير نجوم جميع الطالبات مع إبقاء الأسماء" class="py-3 px-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-extrabold text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-rotate-left text-amber-600"></i>
+              <span class="hidden sm:inline">تصفير النجوم</span>
+            </button>
+
+            <button onclick="askDeleteAllStudents()" title="حذف جميع الطالبات لبدء فصل جديد" class="py-3 px-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-extrabold text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-trash-can"></i>
+              <span class="hidden sm:inline">مسح جميع الطالبات</span>
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- منصة التتويج: أعلى 3 نجمات متميزات -->
+    <section class="mb-6">
+      <div class="bg-white/95 backdrop-blur-md rounded-3xl p-4 sm:p-6 shadow-md shadow-purple-900/5 border border-purple-100">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-base sm:text-xl font-black text-purple-950 flex items-center gap-2.5">
+            <span class="w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-lg">
+              <i class="fa-solid fa-trophy"></i>
+            </span>
+            <span>منصة التتويج: أعلى ٣ نجمات متميزات</span>
+          </h2>
+          <span class="text-xs font-bold text-purple-700 bg-purple-100 px-3 py-1 rounded-full">تحديث تلقائي</span>
+        </div>
+
+        <div id="top-three-container" class="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
+          <!-- يتم تعبئتها ديناميكياً -->
+        </div>
+      </div>
+    </section>
+
+    <!-- شريط البحث والفرز -->
+    <section id="search-sort-bar" class="mb-6 no-print">
+      <div class="bg-white/90 backdrop-blur-md rounded-2xl p-3.5 sm:p-4 shadow-sm border border-purple-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        
+        <!-- البحث الفوري -->
+        <div class="relative flex-1">
+          <i class="fa-solid fa-magnifying-glass absolute right-4 top-1/2 -translate-y-1/2 text-purple-400"></i>
+          <input
+            type="text"
+            id="search-input"
+            placeholder="ابحثي باسم الطالبة..."
+            class="w-full pr-11 pl-10 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:border-purple-500 focus:bg-white focus:outline-none text-sm sm:text-base font-bold text-slate-800 placeholder:text-slate-400 transition"
+          />
+          <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+            <i class="fa-solid fa-circle-xmark"></i>
+          </button>
+        </div>
+
+        <!-- خيارات الترتيب -->
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="text-xs font-bold text-slate-500 hidden md:inline">ترتيب العرض:</span>
+          <button id="sort-order-btn" onclick="setSortMode('order')" class="flex-1 sm:flex-initial py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 bg-purple-700 text-white shadow-sm">
+            <i class="fa-solid fa-list-ol"></i>
+            <span>ترتيب الإضافة</span>
+          </button>
+          <button id="sort-stars-btn" onclick="setSortMode('stars')" class="flex-1 sm:flex-initial py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 bg-purple-50 text-purple-800 hover:bg-purple-100 border border-purple-200">
+            <i class="fa-solid fa-ranking-star text-amber-500"></i>
+            <span>الأكثر نجوماً</span>
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- شبكة بطاقات الطالبات -->
+    <section>
+      <div id="students-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        <!-- يتم توليد بطاقات الطالبات هنا -->
+      </div>
+
+      <!-- حالة القائمة الفارغة (عند مسح جميع الطالبات) -->
+      <div id="empty-board-state" class="hidden bg-white rounded-3xl p-8 sm:p-12 text-center border-2 border-dashed border-purple-200 shadow-sm mt-2">
+        <div class="w-20 h-20 rounded-3xl bg-purple-100 text-purple-600 flex items-center justify-center mx-auto mb-4 text-4xl">
+          <i class="fa-solid fa-sparkles"></i>
+        </div>
+        <h3 class="text-xl sm:text-2xl font-black text-slate-900 mb-2">لوحة الشرف جاهزة لاستقبال نجماتكِ! 🌟</h3>
+        <p class="text-sm sm:text-base text-slate-600 max-w-md mx-auto mb-6 leading-relaxed">
+          لا توجد طالبات في القائمة حالياً. أضيفي اسم طالبة من الخانة في الأعلى أو الصقي قائمة أسماء كاملة دفعة واحدة.
+        </p>
+        <div id="empty-board-actions" class="flex flex-wrap items-center justify-center gap-3 teacher-only">
+          <button onclick="document.getElementById('new-student-input').focus()" class="py-3 px-5 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white font-extrabold text-sm shadow-md transition cursor-pointer flex items-center gap-2">
+            <i class="fa-solid fa-user-plus"></i>
+            <span>إضافة أول طالبة</span>
+          </button>
+          <button onclick="openBulkModal()" class="py-3 px-5 rounded-2xl bg-sky-100 hover:bg-sky-200 text-sky-900 font-extrabold text-sm transition cursor-pointer flex items-center gap-2">
+            <i class="fa-solid fa-paste"></i>
+            <span>لصق قائمة أسماء دفعة واحدة</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- حالة عدم وجود نتائج بحث -->
+      <div id="empty-search-state" class="hidden bg-white rounded-3xl p-10 text-center border border-purple-100 shadow-sm mt-4">
+        <div class="w-16 h-16 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center mx-auto mb-3 text-2xl">
+          <i class="fa-solid fa-magnifying-glass"></i>
+        </div>
+        <h3 class="text-lg font-extrabold text-slate-800">لا توجد طالبة مطابقة لبحثكِ</h3>
+        <p class="text-sm text-slate-500 mt-1">تأكدي من كتابة الاسم بشكل صحيح أو امسحي مربع البحث لعرض جميع الطالبات.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- تذييل الصفحة -->
+  <footer class="bg-purple-950 text-purple-200 py-5 text-center text-xs sm:text-sm border-t border-purple-900">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <p class="font-bold">الابتدائية السابعة والسبعون (٧٧) • <span id="footer-class-name">الصف الرابع الابتدائي • فصل ١</span></p>
+      <div class="flex items-center gap-4">
+        <p class="text-amber-300 font-extrabold">مادة المهارات الرقمية • إعداد المعلمة: روان المنصور</p>
+        <!-- رابط صغير مخفي لدخول المعلمة برمز مرور عند فتح رابط العرض فقط -->
+        <button id="footer-teacher-login-btn" onclick="openUnlockTeacherModal()" class="hidden no-print text-[11px] text-purple-400/70 hover:text-amber-300 underline underline-offset-4 transition cursor-pointer">
+          دخول المعلمة
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * حالة التطبيق العامة وإعدادات الأوضاع والحماية
+     */
+    const STORAGE_KEY = 'rawan_digital_skills_custom_board_v2';
+    const PIN_STORAGE_KEY = 'rawan_digital_skills_teacher_pin_v1';
+    const LOCK_ON_LOAD_KEY = 'rawan_digital_skills_lock_on_load_v1';
+
+    let appState = {
+      className: 'الصف الرابع الابتدائي • فصل ١',
+      isDemo: true,
+      students: [
+        { id: 'demo-1', name: 'أماني أحمد عبدالله سعيد', stars: 3 },
+        { id: 'demo-2', name: 'جنى حافظ وليد الشاكر', stars: 2 },
+        { id: 'demo-3', name: 'رهف زين محمد العمراني', stars: 1 }
+      ]
+    };
+
+    let currentMode = 'teacher'; // 'teacher' | 'preview' | 'student'
+    let sortMode = 'order'; // 'order' | 'stars'
+    let searchQuery = '';
+    let soundEnabled = true;
+    let lastAnimatedStudentId = null;
+
+    let pendingConfirmCallback = null;
+    let editingStudentId = null;
+    let pinModalAction = 'unlock'; // 'unlock' | 'change'
+
+    function getTeacherPin() {
+      try {
+        return localStorage.getItem(PIN_STORAGE_KEY) || '1234';
+      } catch (e) {
+        return '1234';
+      }
+    }
+
+    function isLockOnLoadEnabled() {
+      try {
+        return localStorage.getItem(LOCK_ON_LOAD_KEY) === '1';
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function getMotivationalBadge(stars) {
+      if (stars >= 15) {
+        return { label: 'أسطورة المهارات الرقمية 👑', classes: 'bg-amber-100 text-amber-900 border-amber-300' };
+      }
+      if (stars >= 10) {
+        return { label: 'قائدة التميز التقني 🚀', classes: 'bg-purple-100 text-purple-900 border-purple-300' };
+      }
+      if (stars >= 6) {
+        return { label: 'أميرة البرمجة والتقنية 💻', classes: 'bg-sky-100 text-sky-900 border-sky-300' };
+      }
+      if (stars >= 3) {
+        return { label: 'نجمة متألقة ✨', classes: 'bg-amber-50 text-amber-800 border-amber-200' };
+      }
+      if (stars >= 1) {
+        return { label: 'مبدعة رقمية 🌟', classes: 'bg-emerald-50 text-emerald-800 border-emerald-200' };
+      }
+      return { label: 'مستعدة للانطلاق 🎯', classes: 'bg-slate-100 text-slate-600 border-slate-200' };
+    }
+
+    /**
+     * ترميز وفك ترميز حالة اللوحة في رابط المشاركة (#view=...)
+     */
+    function encodeStateToHash(stateObj) {
+      try {
+        const jsonStr = JSON.stringify({
+          c: stateObj.className,
+          s: stateObj.students.map(st => [st.name, st.stars])
+        });
+        const bytes = new TextEncoder().encode(jsonStr);
+        let binary = '';
+        bytes.forEach(b => { binary += String.fromCharCode(b); });
+        return '#view=' + btoa(binary);
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function decodeStateFromHash(hashStr) {
+      if (!hashStr || !hashStr.startsWith('#view=')) return null;
+      try {
+        const b64 = hashStr.slice(6);
+        const binary = atob(b64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        const jsonStr = new TextDecoder().decode(bytes);
+        const parsed = JSON.parse(jsonStr);
+        if (!parsed || !Array.isArray(parsed.s)) return null;
+        return {
+          className: typeof parsed.c === 'string' && parsed.c.trim() ? parsed.c.trim() : 'الصف الرابع الابتدائي • فصل ١',
+          isDemo: false,
+          students: parsed.s
+            .filter(item => Array.isArray(item) && typeof item[0] === 'string' && item[0].trim())
+            .map((item, idx) => ({
+              id: `st-${idx}-${Date.now().toString(36)}`,
+              name: item[0].trim(),
+              stars: Math.max(0, parseInt(item[1], 10) || 0)
+            }))
+        };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        const viewHash = encodeStateToHash(appState);
+        if (viewHash) {
+          history.replaceState(null, '', viewHash);
+        }
+      } catch (e) {
+        // تجاهل أخطاء التخزين في البيئات المقيدة
+      }
+    }
+
+    function initAppState() {
+      const fromHash = decodeStateFromHash(window.location.hash);
+      if (fromHash) {
+        appState = fromHash;
+        currentMode = 'student';
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        } catch (e) {}
+        return;
+      }
+
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.students)) {
+            appState = {
+              className: parsed.className || 'الصف الرابع الابتدائي • فصل ١',
+              isDemo: Boolean(parsed.isDemo),
+              students: parsed.students
+            };
+          }
+        }
+      } catch (e) {}
+
+      if (isLockOnLoadEnabled()) {
+        currentMode = 'student';
+      } else {
+        currentMode = 'teacher';
+      }
+    }
+
+    /**
+     * إدارة الأوضاع والمعاينة ومشاركة رابط العرض فقط
+     */
+    function enterPreviewMode() {
+      currentMode = 'preview';
+      renderBoard();
+      showToast('وضع معاينة لوحة الطالبات 👁️', 'هكذا تظهر اللوحة للطالبات بدون أزرار تعديل.', 'fa-eye');
+    }
+
+    function exitPreviewMode() {
+      currentMode = 'teacher';
+      renderBoard();
+      showToast('تمت العودة لوضع تحكم المعلمة 🛡️', 'جميع أدوات الإضافة والتعديل والنجوم مفعّلة.', 'fa-shield-halved');
+    }
+
+    function copyStudentViewLink() {
+      saveState();
+      const url = window.location.href;
+      const textarea = document.createElement('textarea');
+      textarea.value = url;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (e) {
+        ok = false;
+      }
+      document.body.removeChild(textarea);
+
+      if (ok) {
+        showToast(
+          'تم نسخ رابط عرض الطالبات (للعرض فقط)! 🔗',
+          'عند فتح الطالبات للرابط ستظهر اللوحة للقراءة والتهنئة فقط دون تعديل.',
+          'fa-link'
+        );
+      } else {
+        showToast(
+          'الرابط محدّث في شريط العنوان 🌐',
+          'انسخي الرابط من أعلى المتصفح لمشاركته مع الطالبات.',
+          'fa-globe'
+        );
+      }
+    }
+
+    /**
+     * نوافذ رمز مرور المعلمة
+     */
+    function openUnlockTeacherModal() {
+      pinModalAction = 'unlock';
+      document.getElementById('pin-modal-icon').className = 'fa-solid fa-lock';
+      document.getElementById('pin-modal-title').textContent = 'دخول لوحة تحكم المعلمة';
+      document.getElementById('pin-modal-desc').textContent = `أدخلي رمز المرور الخاص بالمعلمة (الافتراضي: ${getTeacherPin()})`;
+      document.getElementById('pin-lock-toggle-wrap').classList.add('hidden');
+      document.getElementById('pin-error-msg').classList.add('hidden');
+      document.getElementById('pin-submit-btn').textContent = 'دخول';
+
+      const modal = document.getElementById('pin-modal');
+      const input = document.getElementById('pin-input');
+      input.value = '';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function openChangePinModal() {
+      pinModalAction = 'change';
+      document.getElementById('pin-modal-icon').className = 'fa-solid fa-key';
+      document.getElementById('pin-modal-title').textContent = 'إعدادات رمز حماية المعلمة';
+      document.getElementById('pin-modal-desc').textContent = `الرمز الحالي: ${getTeacherPin()} — اكتبي رمزاً جديداً لحفظه أو اضبطي القفل التلقائي`;
+      document.getElementById('pin-lock-toggle-wrap').classList.remove('hidden');
+      document.getElementById('pin-require-checkbox').checked = isLockOnLoadEnabled();
+      document.getElementById('pin-error-msg').classList.add('hidden');
+      document.getElementById('pin-submit-btn').textContent = 'حفظ الإعدادات';
+
+      const modal = document.getElementById('pin-modal');
+      const input = document.getElementById('pin-input');
+      input.value = '';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function closePinModal() {
+      const modal = document.getElementById('pin-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function submitPinModal() {
+      const input = document.getElementById('pin-input');
+      const val = input.value.trim();
+
+      if (pinModalAction === 'unlock') {
+        if (val === getTeacherPin()) {
+          currentMode = 'teacher';
+          closePinModal();
+          renderBoard();
+          showToast('مرحباً أستاذة روان! 🌟', 'تم فتح لوحة تحكم المعلمة بنجاح.', 'fa-unlock');
+        } else {
+          document.getElementById('pin-error-msg').classList.remove('hidden');
+          input.select();
+        }
+      } else {
+        if (val.length > 0) {
+          try {
+            localStorage.setItem(PIN_STORAGE_KEY, val);
+          } catch (e) {}
+        }
+        const lockChecked = document.getElementById('pin-require-checkbox').checked;
+        try {
+          localStorage.setItem(LOCK_ON_LOAD_KEY, lockChecked ? '1' : '0');
+        } catch (e) {}
+        closePinModal();
+        showToast('تم حفظ إعدادات الحماية 🔐', 'تم تحديث رمز المرور وخيارات القفل بنجاح.', 'fa-check');
+      }
+    }
+
+    /**
+     * نوافذ التأكيد والتعديل والإضافة
+     */
+    function openConfirmModal(title, desc, btnText, onConfirm) {
+      pendingConfirmCallback = onConfirm;
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-desc').textContent = desc;
+      document.getElementById('confirm-action-btn').textContent = btnText;
+
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      pendingConfirmCallback = null;
+      const modal = document.getElementById('confirm-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    const confirmActionBtnEl = document.getElementById('confirm-action-btn');
+    if (confirmActionBtnEl) {
+      confirmActionBtnEl.addEventListener('click', () => {
+        if (typeof pendingConfirmCallback === 'function') {
+          pendingConfirmCallback();
+        }
+        closeConfirmModal();
+      });
+    }
+
+    const addStudentFormEl = document.getElementById('add-student-form');
+    if (addStudentFormEl) {
+      addStudentFormEl.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (currentMode !== 'teacher') return;
+        const input = document.getElementById('new-student-input');
+        const name = input.value.trim();
+        if (!name) return;
+
+        if (appState.isDemo) {
+          appState.students = [];
+          appState.isDemo = false;
+        }
+
+        const newStudent = {
+          id: `st-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+          name,
+          stars: 0
+        };
+        appState.students.push(newStudent);
+        input.value = '';
+        saveState();
+        renderBoard();
+        showToast('تمت إضافة الطالبة ✨', `أُضيفت (${name}) إلى لوحة الشرف.`, 'fa-user-plus');
+      });
+    }
+
+    function openBulkModal() {
+      if (currentMode !== 'teacher') return;
+      const modal = document.getElementById('bulk-modal');
+      const textarea = document.getElementById('bulk-names-textarea');
+      textarea.value = '';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => textarea.focus(), 50);
+    }
+
+    function closeBulkModal() {
+      const modal = document.getElementById('bulk-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function importBulkNames() {
+      if (currentMode !== 'teacher') return;
+      const textarea = document.getElementById('bulk-names-textarea');
+      const lines = textarea.value
+        .split(/\r?\n/)
+        .map(line => line.replace(/^\s*[\d٠-٩]+[\.\-\)\s]+/, '').trim())
+        .filter(Boolean);
+
+      if (lines.length === 0) {
+        closeBulkModal();
+        return;
+      }
+
+      if (appState.isDemo) {
+        appState.students = [];
+        appState.isDemo = false;
+      }
+
+      lines.forEach((name, idx) => {
+        appState.students.push({
+          id: `st-${Date.now().toString(36)}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+          name,
+          stars: 0
+        });
+      });
+
+      saveState();
+      closeBulkModal();
+      renderBoard();
+      showToast(`تمت إضافة ${lines.length} طالبة 🌟`, 'أصبحت جميع الأسماء جاهزة لتوزيع النجمات.', 'fa-users');
+    }
+
+    function openEditStudentModal(studentId) {
+      if (currentMode !== 'teacher') return;
+      const student = appState.students.find(s => s.id === studentId);
+      if (!student) return;
+      editingStudentId = studentId;
+      const input = document.getElementById('edit-student-input');
+      input.value = student.name;
+      const modal = document.getElementById('edit-student-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function closeEditStudentModal() {
+      editingStudentId = null;
+      const modal = document.getElementById('edit-student-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveEditedStudentName() {
+      if (currentMode !== 'teacher' || !editingStudentId) return;
+      const input = document.getElementById('edit-student-input');
+      const nextName = input.value.trim();
+      if (!nextName) return;
+
+      const student = appState.students.find(s => s.id === editingStudentId);
+      if (student) {
+        student.name = nextName;
+        saveState();
+        renderBoard();
+        showToast('تم تحديث الاسم ✅', `الاسم الجديد: ${nextName}`, 'fa-pen');
+      }
+      closeEditStudentModal();
+    }
+
+    function askDeleteStudent(studentId) {
+      if (currentMode !== 'teacher') return;
+      const student = appState.students.find(s => s.id === studentId);
+      if (!student) return;
+
+      openConfirmModal(
+        'حذف الطالبة من اللوحة؟',
+        `هل أنتِ متأكدة من حذف (${student.name}) وجميع نجومها؟`,
+        'نعم، احذف',
+        () => {
+          appState.students = appState.students.filter(s => s.id !== studentId);
+          saveState();
+          renderBoard();
+          showToast('تم حذف الطالبة', `تمت إزالة (${student.name}) من القائمة.`, 'fa-trash-can');
+        }
+      );
+    }
+
+    function openEditClassModal() {
+      if (currentMode !== 'teacher') return;
+      const input = document.getElementById('edit-class-input');
+      input.value = appState.className;
+      const modal = document.getElementById('edit-class-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function closeEditClassModal() {
+      const modal = document.getElementById('edit-class-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveEditedClassName() {
+      if (currentMode !== 'teacher') return;
+      const input = document.getElementById('edit-class-input');
+      const nextClass = input.value.trim();
+      if (!nextClass) return;
+
+      appState.className = nextClass;
+      saveState();
+      renderBoard();
+      closeEditClassModal();
+      showToast('تم تحديث اسم الفصل 🎓', nextClass, 'fa-graduation-cap');
+    }
+
+    /**
+     * مؤثرات صوتية احتفالية باستخدام Web Audio API بدون ملفات خارجية
+     */
+    function playCelebrationSound(isAdd = true) {
+      if (!soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        if (isAdd) {
+          const notes = [523.25, 659.25, 783.99, 1046.50];
+          notes.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + i * 0.065);
+
+            gain.gain.setValueAtTime(0.001, now + i * 0.065);
+            gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.065 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.065 + 0.25);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.065);
+            osc.stop(now + i * 0.065 + 0.26);
+          });
+        } else {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(360, now);
+          osc.frequency.exponentialRampToValueAtTime(220, now + 0.16);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.18);
+        }
+      } catch (e) {
+        // تجاهل خطأ الصوت التلقائي إذا لم يبدأ سياق الصوت بعد
+      }
+    }
+
+    /**
+     * تأثير القصاصات الاحتفالية (Confetti)
+     */
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const cCtx = confettiCanvas ? confettiCanvas.getContext('2d') : null;
+    let confettiParticles = [];
+    let confettiAnimId = null;
+
+    function resizeConfettiCanvas() {
+      if (!confettiCanvas) return;
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfettiCanvas);
+    resizeConfettiCanvas();
+
+    function launchConfetti() {
+      if (!confettiCanvas || !cCtx) return;
+      const colors = ['#f59e0b', '#fbbf24', '#8b5cf6', '#38bdf8', '#ec4899', '#10b981'];
+      for (let i = 0; i < 60; i++) {
+        confettiParticles.push({
+          x: Math.random() * confettiCanvas.width,
+          y: -15 - Math.random() * 80,
+          w: 7 + Math.random() * 7,
+          h: 5 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          vx: (Math.random() - 0.5) * 5,
+          vy: 3 + Math.random() * 4.5,
+          rot: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 12
+        });
+      }
+      if (!confettiAnimId) {
+        animateConfetti();
+      }
+    }
+
+    function animateConfetti() {
+      if (!cCtx || !confettiCanvas) return;
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiParticles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vRot;
+        cCtx.save();
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate((p.rot * Math.PI) / 180);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        cCtx.restore();
+      });
+      confettiParticles = confettiParticles.filter(p => p.y < confettiCanvas.height + 20);
+      if (confettiParticles.length > 0) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        confettiAnimId = null;
+      }
+    }
+
+    /**
+     * عرض الرسائل المنبثقة الاحتفالية والتنبيهية
+     */
+    let toastTimer = null;
+    function showToast(title, subtitle, iconClass = 'fa-star') {
+      const toastBox = document.getElementById('toast-box');
+      if (!toastBox) return;
+      document.getElementById('toast-title').textContent = title;
+      document.getElementById('toast-subtitle').textContent = subtitle;
+      const iconEl = document.getElementById('toast-icon');
+      if (iconEl) {
+        iconEl.className = `fa-solid ${iconClass}`;
+      }
+
+      toastBox.classList.remove('opacity-0', 'translate-y-6');
+      toastBox.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastBox.classList.remove('opacity-100', 'translate-y-0');
+        toastBox.classList.add('opacity-0', 'translate-y-6');
+      }, 2800);
+    }
+
+    /**
+     * تفاعل تشجيعي للطالبة عند الضغط على بطاقتها في وضع العرض فقط (بدون تغيير النجوم)
+     */
+    function celebrateStudentCard(studentId) {
+      if (currentMode === 'teacher') return;
+      const student = appState.students.find(s => s.id === studentId);
+      if (!student) return;
+      const badge = getMotivationalBadge(student.stars);
+      const firstName = student.name.split(' ')[0];
+
+      playCelebrationSound(true);
+      if (student.stars > 0) {
+        launchConfetti();
+      }
+      showToast(
+        `رائعة يا ${firstName}! 🌟 (${badge.label})`,
+        `رصيدكِ الحالي: ${student.stars} ${student.stars === 1 ? 'نجمة' : student.stars === 2 ? 'نجمتين' : student.stars <= 10 ? 'نجوم' : 'نجمة'} — واصلي تميزكِ!`,
+        'fa-sparkles'
+      );
+    }
+
+    function askResetAllStars() {
+      if (appState.students.length === 0) return;
+      openConfirmModal(
+        'تصفير نجوم جميع الطالبات؟',
+        'سيتم إعادة رصيد النجوم إلى (0) لجميع الطالبات مع الإبقاء على أسمائهن في اللوحة.',
+        'نعم، صفّر النجوم',
+        () => {
+          appState.students.forEach(s => { s.stars = 0; });
+          saveState();
+          renderBoard();
+          showToast('تم تصفير النجوم 🔄', 'جميع الطالبات جاهزات لجمع النجوم من جديد!', 'fa-rotate-left');
+        }
+      );
+    }
+
+    function askDeleteAllStudents() {
+      if (appState.students.length === 0) return;
+      openConfirmModal(
+        'مسح جميع الطالبات؟',
+        'سيتم حذف جميع الأسماء والنجوم لبدء فصل جديد بقائمة فارغة تماماً.',
+        'نعم، امسح الكل',
+        () => {
+          clearAllStudentsImmediate();
+        }
+      );
+    }
+
+    function clearAllStudentsImmediate() {
+      appState.students = [];
+      appState.isDemo = false;
+      saveState();
+      renderBoard();
+      showToast('تم مسح القائمة بالكامل ✨', 'يمكنكِ الآن إضافة أسماء طالبات فصلكِ بكل سهولة.', 'fa-eraser');
+    }
+
+    /**
+     * تحديث نجوم طالبة (+1 أو -1)
+     */
+    function changeStudentStars(studentId, delta) {
+      const student = appState.students.find(s => s.id === studentId);
+      if (!student) return;
+
+      const nextStars = Math.max(0, student.stars + delta);
+      if (nextStars === student.stars) return;
+
+      student.stars = nextStars;
+      lastAnimatedStudentId = delta > 0 ? studentId : null;
+      saveState();
+      renderBoard();
+
+      if (delta > 0) {
+        playCelebrationSound(true);
+        launchConfetti();
+        const firstName = student.name.split(' ')[0];
+        showToast(
+          `أحسنتِ يا ${firstName}! ⭐`,
+          `رصيد (${student.name}) الآن: ${nextStars} ${nextStars === 1 ? 'نجمة' : nextStars === 2 ? 'نجمتين' : nextStars <= 10 ? 'نجوم' : 'نجمة'}`,
+          'fa-star'
+        );
+      } else {
+        playCelebrationSound(false);
+      }
+    }
+
+    /**
+     * نسخ رابط اللوحة المشفر بالأسماء والنجوم
+     */
+    function copyShareableLink() {
+      saveState();
+      const url = window.location.href;
+      const textarea = document.createElement('textarea');
+      textarea.value = url;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (e) {
+        ok = false;
+      }
+      document.body.removeChild(textarea);
+
+      if (ok) {
+        showToast(
+          'تم نسخ رابط اللوحة بالأسماء والنجوم! 🔗',
+          'شاركي الرابط مع الطالبات أو افتحيه من أي جهاز بنفس البيانات.',
+          'fa-link'
+        );
+      } else {
+        showToast(
+          'الرابط محدّث في شريط العنوان 🌐',
+          'انسخي الرابط من أعلى المتصفح لمشاركته مع الطالبات.',
+          'fa-globe'
+        );
+      }
+    }
+
+    /**
+     * البحث والفرز والصوت
+     */
+    const searchInputEl = document.getElementById('search-input');
+    if (searchInputEl) {
+      searchInputEl.addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        const clearBtn = document.getElementById('clear-search-btn');
+        if (clearBtn) {
+          if (searchQuery.length > 0) {
+            clearBtn.classList.remove('hidden');
+          } else {
+            clearBtn.classList.add('hidden');
+          }
+        }
+        renderBoard();
+      });
+    }
+
+    function clearSearch() {
+      searchQuery = '';
+      const input = document.getElementById('search-input');
+      if (input) {
+        input.value = '';
+        input.focus();
+      }
+      const clearBtn = document.getElementById('clear-search-btn');
+      if (clearBtn) clearBtn.classList.add('hidden');
+      renderBoard();
+    }
+
+    function setSortMode(mode) {
+      sortMode = mode;
+      const orderBtn = document.getElementById('sort-order-btn');
+      const starsBtn = document.getElementById('sort-stars-btn');
+      if (!orderBtn || !starsBtn) return;
+      if (mode === 'order') {
+        orderBtn.className = 'flex-1 sm:flex-initial py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 bg-purple-700 text-white shadow-sm';
+        starsBtn.className = 'flex-1 sm:flex-initial py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 bg-purple-50 text-purple-800 hover:bg-purple-100 border border-purple-200';
+      } else {
+        starsBtn.className = 'flex-1 sm:flex-initial py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 bg-purple-700 text-white shadow-sm';
+        orderBtn.className = 'flex-1 sm:flex-initial py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 bg-purple-50 text-purple-800 hover:bg-purple-100 border border-purple-200';
+      }
+      renderBoard();
+    }
+
+    const soundToggleBtnEl = document.getElementById('sound-toggle-btn');
+    if (soundToggleBtnEl) {
+      soundToggleBtnEl.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        const icon = document.getElementById('sound-icon');
+        const label = document.getElementById('sound-label');
+        if (soundEnabled) {
+          if (icon) icon.className = 'fa-solid fa-volume-high text-base';
+          if (label) label.textContent = 'الصوت مفعل';
+          playCelebrationSound(true);
+        } else {
+          if (icon) icon.className = 'fa-solid fa-volume-xmark text-base text-rose-300';
+          if (label) label.textContent = 'الصوت مكتوم';
+        }
+      });
+    }
+
+    /**
+     * رسم النجوم البصرية داخل البطاقة
+     */
+    function renderVisualStars(stars, animateLast) {
+      if (stars === 0) {
+        return `<div class="flex items-center gap-1 text-slate-300 text-base sm:text-lg" title="بانتظار النجمة الأولى">
+          <i class="fa-regular fa-star"></i>
+          <i class="fa-regular fa-star"></i>
+          <i class="fa-regular fa-star"></i>
+          <i class="fa-regular fa-star"></i>
+          <i class="fa-regular fa-star"></i>
+        </div>`;
+      }
+
+      const maxIcons = Math.min(stars, 10);
+      let html = '<div class="flex flex-wrap items-center gap-1">';
+      for (let i = 0; i < maxIcons; i++) {
+        const pop = animateLast && i === maxIcons - 1 ? 'star-pop' : '';
+        html += `<i class="fa-solid fa-star text-amber-400 drop-shadow-xs text-base sm:text-lg ${pop}"></i>`;
+      }
+      if (stars > 10) {
+        html += `<span class="text-xs font-black bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-md mr-1">+${stars - 10}</span>`;
+      }
+      html += '</div>';
+      return html;
+    }
+
+    /**
+     * رسم منصة تتويج أعلى 3 طالبات
+     */
+    function renderTopThree() {
+      const container = document.getElementById('top-three-container');
+      const topStudents = [...appState.students]
+        .filter(s => s.stars > 0)
+        .sort((a, b) => b.stars - a.stars)
+        .slice(0, 3);
+
+      if (topStudents.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full bg-purple-50/70 border border-dashed border-purple-200 rounded-2xl p-5 text-center">
+            <p class="text-sm sm:text-base font-bold text-purple-800">
+              🌟 ابدئي بمنح النجمات للطالبات لتظهر هنا أعلى ٣ نجمات متميزات على منصة التتويج!
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      const podiumStyles = [
+        {
+          medal: 'المركز الأول 🥇',
+          card: 'bg-gradient-to-br from-amber-50 via-yellow-50 to-amber-100/80 border-amber-300',
+          badge: 'bg-amber-500 text-white'
+        },
+        {
+          medal: 'المركز الثاني 🥈',
+          card: 'bg-gradient-to-br from-slate-50 via-purple-50/40 to-slate-100 border-slate-300',
+          badge: 'bg-slate-600 text-white'
+        },
+        {
+          medal: 'المركز الثالث 🥉',
+          card: 'bg-gradient-to-br from-orange-50 via-amber-50/40 to-orange-100/70 border-orange-300',
+          badge: 'bg-orange-600 text-white'
+        }
+      ];
+
+      container.innerHTML = topStudents.map((st, idx) => {
+        const style = podiumStyles[idx];
+        return `
+          <div class="rounded-2xl p-4 border-2 ${style.card} flex items-center justify-between gap-3 shadow-xs">
+            <div class="min-w-0">
+              <span class="inline-block text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${style.badge} mb-1.5">
+                ${style.medal}
+              </span>
+              <h3 class="font-black text-slate-900 text-sm sm:text-base truncate" title="${st.name}">
+                ${st.name}
+              </h3>
+            </div>
+            <div class="shrink-0 bg-white/95 px-3 py-2 rounded-xl border border-amber-200 text-center">
+              <div class="text-lg sm:text-xl font-black text-amber-600 leading-none">${st.stars}</div>
+              <div class="text-[11px] font-bold text-slate-500 mt-0.5">نجمة ⭐</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * تحديث واجهة اللوحة بالكامل وتطبيق قواعد الوضع (معلمة vs طالبة للعرض فقط)
+     */
+    function renderBoard() {
+      const isTeacher = currentMode === 'teacher';
+      const isPreview = currentMode === 'preview';
+      const isStudentOnly = currentMode === 'student';
+
+      // تحديث عنوان الفصل والإحصائيات
+      document.getElementById('class-title-display').textContent = appState.className;
+      document.getElementById('footer-class-name').textContent = appState.className;
+      document.getElementById('students-count-display').textContent = appState.students.length;
+
+      const totalStars = appState.students.reduce((sum, s) => sum + s.stars, 0);
+      document.getElementById('total-stars-display').innerHTML = `<span>${totalStars}</span><i class="fa-solid fa-star text-lg"></i>`;
+
+      // ضبط شارة الوضع في الهيدر والأزرار حسب الوضع
+      const modeBadge = document.getElementById('mode-indicator-badge');
+      const editClassBtn = document.getElementById('edit-class-btn');
+      const editClassPen = document.getElementById('edit-class-pen');
+      const previewNoticeBanner = document.getElementById('preview-notice-banner');
+      const exitPreviewBtn = document.getElementById('exit-preview-btn');
+      const footerTeacherLoginBtn = document.getElementById('footer-teacher-login-btn');
+
+      // إظهار أو إخفاء جميع عناصر المعلمة (.teacher-only)
+      document.querySelectorAll('.teacher-only').forEach(el => {
+        if (isTeacher) {
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+
+      if (isTeacher) {
+        modeBadge.className = 'px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-400/20 text-emerald-200 border border-emerald-300/30 flex items-center gap-1.5';
+        modeBadge.innerHTML = '<i class="fa-solid fa-shield-halved"></i><span>وضع تحكم المعلمة</span>';
+        editClassBtn.classList.add('hover:bg-white/25', 'cursor-pointer');
+        editClassBtn.classList.remove('cursor-default');
+        editClassPen.classList.remove('hidden');
+        previewNoticeBanner.classList.add('hidden');
+        exitPreviewBtn.classList.add('hidden');
+        footerTeacherLoginBtn.classList.add('hidden');
+      } else if (isPreview) {
+        modeBadge.className = 'px-3 py-1.5 rounded-xl text-xs font-black bg-sky-400/25 text-sky-100 border border-sky-300/40 flex items-center gap-1.5';
+        modeBadge.innerHTML = '<i class="fa-solid fa-eye"></i><span>معاينة لوحة الطالبات</span>';
+        editClassBtn.classList.remove('hover:bg-white/25', 'cursor-pointer');
+        editClassBtn.classList.add('cursor-default');
+        editClassPen.classList.add('hidden');
+        previewNoticeBanner.classList.remove('hidden');
+        exitPreviewBtn.classList.remove('hidden');
+        footerTeacherLoginBtn.classList.add('hidden');
+      } else if (isStudentOnly) {
+        modeBadge.className = 'px-3 py-1.5 rounded-xl text-xs font-black bg-amber-400/20 text-amber-200 border border-amber-300/30 flex items-center gap-1.5';
+        modeBadge.innerHTML = '<i class="fa-solid fa-star"></i><span>لوحة نجمات الصف</span>';
+        editClassBtn.classList.remove('hover:bg-white/25', 'cursor-pointer');
+        editClassBtn.classList.add('cursor-default');
+        editClassPen.classList.add('hidden');
+        previewNoticeBanner.classList.add('hidden');
+        exitPreviewBtn.classList.add('hidden');
+        footerTeacherLoginBtn.classList.remove('hidden');
+      }
+
+      // إظهار أو إخفاء شريط التنبيه التجريبي (للمعلمة فقط)
+      const demoBanner = document.getElementById('demo-banner');
+      if (isTeacher && appState.isDemo && appState.students.length > 0) {
+        demoBanner.classList.remove('hidden');
+      } else {
+        demoBanner.classList.add('hidden');
+      }
+
+      // رسم منصة التتويج
+      renderTopThree();
+
+      const grid = document.getElementById('students-grid');
+      const emptyBoardState = document.getElementById('empty-board-state');
+      const emptySearchState = document.getElementById('empty-search-state');
+      const searchSortBar = document.getElementById('search-sort-bar');
+
+      // إذا كانت القائمة فارغة تماماً
+      if (appState.students.length === 0) {
+        grid.innerHTML = '';
+        emptyBoardState.classList.remove('hidden');
+        emptySearchState.classList.add('hidden');
+        searchSortBar.classList.add('hidden');
+        return;
+      }
+
+      emptyBoardState.classList.add('hidden');
+      searchSortBar.classList.remove('hidden');
+
+      // تجهيز القائمة مع أرقام الترتيب الأصلية
+      let list = appState.students.map((st, idx) => ({ ...st, originalIndex: idx + 1 }));
+
+      // تصفية حسب البحث
+      const q = searchQuery.trim().toLowerCase();
+      if (q) {
+        list = list.filter(st => st.name.toLowerCase().includes(q) || String(st.originalIndex) === q);
+      }
+
+      // ترتيب العرض
+      if (sortMode === 'stars') {
+        list.sort((a, b) => b.stars - a.stars || a.originalIndex - b.originalIndex);
+      }
+
+      if (list.length === 0) {
+        grid.innerHTML = '';
+        emptySearchState.classList.remove('hidden');
+        return;
+      }
+
+      emptySearchState.classList.add('hidden');
+
+      grid.innerHTML = list.map(st => {
+        const badge = getMotivationalBadge(st.stars);
+        const animateNow = lastAnimatedStudentId === st.id;
+        const borderClass = st.stars >= 10
+          ? 'border-amber-300 bg-gradient-to-b from-white to-amber-50/40'
+          : st.stars > 0
+          ? 'border-purple-200 bg-white'
+          : 'border-slate-200/90 bg-white/95';
+
+        // في وضع الطالبات/المعاينة: الضغط على البطاقة يعطي رسالة تهنئة واحتفال لطيف دون تعديل
+        const cardClickAttr = !isTeacher ? `onclick="celebrateStudentCard('${st.id}')"` : '';
+        const cardCursorClass = !isTeacher ? 'cursor-pointer active:scale-[0.99]' : '';
+
+        return `
+          <article ${cardClickAttr} class="student-card ${cardCursorClass} rounded-3xl p-4 sm:p-5 border-2 ${borderClass} shadow-xs flex flex-col justify-between gap-4">
+            
+            <!-- رأس البطاقة: الرقم، الاسم، أزرار التعديل/الحذف (للمعلمة فقط)، وعداد النجوم -->
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-8 h-8 rounded-xl bg-purple-100 text-purple-800 font-black text-sm flex items-center justify-center shrink-0 border border-purple-200">
+                    ${st.originalIndex}
+                  </span>
+                  <h3 class="font-extrabold text-slate-900 text-base sm:text-lg leading-snug break-words">
+                    ${st.name}
+                  </h3>
+                </div>
+
+                <!-- عداد النجوم وأدوات تعديل/حذف الطالبة (تظهر للمعلمة فقط) -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${isTeacher ? `
+                    <button onclick="openEditStudentModal('${st.id}')" title="تعديل الاسم" class="no-print w-7 h-7 rounded-lg bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 flex items-center justify-center text-xs transition cursor-pointer">
+                      <i class="fa-solid fa-pen"></i>
+                    </button>
+                    <button onclick="askDeleteStudent('${st.id}')" title="حذف الطالبة" class="no-print w-7 h-7 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 flex items-center justify-center text-xs transition cursor-pointer">
+                      <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                  ` : ''}
+                  <div class="bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-xl flex items-center gap-1 mr-0.5">
+                    <span class="font-black text-amber-600 text-base">${st.stars}</span>
+                    <i class="fa-solid fa-star text-amber-400 text-xs"></i>
+                  </div>
+                </div>
+              </div>
+
+              <!-- شارة اللقب التشجيعي -->
+              <div class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold border ${badge.classes}">
+                ${badge.label}
+              </div>
+            </div>
+
+            <!-- النجوم البصرية -->
+            <div class="bg-slate-50/90 rounded-2xl px-3.5 py-2.5 border border-slate-100 min-h-[44px] flex items-center justify-between">
+              ${renderVisualStars(st.stars, animateNow)}
+              ${!isTeacher ? `<span class="text-[11px] font-bold text-purple-400 no-print">اضغطي للتهنئة ✨</span>` : ''}
+            </div>
+
+            <!-- أزرار التحكم بالنجوم (تظهر فقط في وضع تحكم المعلمة) -->
+            ${isTeacher ? `
+              <div class="flex items-center gap-2 pt-0.5 no-print">
+                <button
+                  onclick="changeStudentStars('${st.id}', 1)"
+                  class="flex-1 py-2.5 px-4 rounded-2xl bg-gradient-to-l from-purple-700 via-purple-600 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 active:scale-95 text-white font-extrabold text-sm sm:text-base shadow-md shadow-purple-200 transition cursor-pointer flex items-center justify-center gap-2">
+                  <span>+ نجمة</span>
+                  <span class="text-amber-300 text-base">⭐</span>
+                </button>
+
+                <button
+                  onclick="changeStudentStars('${st.id}', -1)"
+                  ${st.stars === 0 ? 'disabled' : ''}
+                  title="إنقاص نجمة واحدة"
+                  class="py-2.5 px-3.5 rounded-2xl font-extrabold text-sm border transition ${
+                    st.stars === 0
+                      ? 'bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed'
+                      : 'bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-600 border-rose-200 cursor-pointer'
+                  }">
+                  -1
+                </button>
+              </div>
+            ` : ''}
+
+          </article>
+        `;
+      }).join('');
+
+      lastAnimatedStudentId = null;
+    }
+
+    // دعم زر Enter داخل نوافذ التعديل والرمز السري
+    const editStudentInputEl = document.getElementById('edit-student-input');
+    if (editStudentInputEl) {
+      editStudentInputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') saveEditedStudentName();
+      });
+    }
+
+    const editClassInputEl = document.getElementById('edit-class-input');
+    if (editClassInputEl) {
+      editClassInputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') saveEditedClassName();
+      });
+    }
+
+    const pinInputEl = document.getElementById('pin-input');
+    if (pinInputEl) {
+      pinInputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') submitPinModal();
+      });
+    }
+
+    // تشغيل التطبيق عند اكتمال تحميل الصفحة
+    window.addEventListener('DOMContentLoaded', () => {
+      initAppState();
+      renderBoard();
+    });
+  </script>
+</body>
+</html>
